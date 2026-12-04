@@ -15,11 +15,11 @@
 set -u
 umask 022
 
-VERSION=0.1.4
+VERSION=0.5.6
 FILE="Maprisma-Launcher-$VERSION-x86_64.AppImage"
 URL="https://github.com/maprisma/launcher/releases/download/v$VERSION/$FILE"
-SHA256=cd0530768dcd3d54528adbf8237b6999e1facab4dd6af58a1303780a70715dca
-SIZE=11041272
+SHA256=160a5bee72747996d6aef4e66f0465aa99663bc2461480a8f7966e7cb1644db5
+SIZE=15849976
 
 fail() { echo "error $1"; exit "${2:-1}"; }
 

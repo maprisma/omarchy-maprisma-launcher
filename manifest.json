@@ -1,24 +1,24 @@
 {
   "schemaVersion": 1,
   "id": "ubruckhaus.maprisma-launcher",
-  "name": "Maprisma Launcher",
-  "version": "0.3.2",
+  "name": "Maprisma Apps & Shortcuts",
+  "version": "0.4.0",
   "author": "Uwe Bruckhaus",
   "license": "MIT",
-  "description": "App launcher, AI package advisor and shortcut manager for Omarchy, part of Maprisma: launch apps in folders, cards, icons or a 3D cube, control windows, set global Hyprland shortcuts on a live owner-coloured key map, and Ask AI (Claude Code, Codex, Antigravity, Hermes, pi or local LLMs) to find, install, update or hide apps. Checks pacman, AUR, Flatpak and AppImage updates; Settings with Find; optional dock. A bar click installs the checked AppImage when the app is missing.",
+  "description": "Find, install, update and launch your apps, and set global shortcuts on a live key map. Ask AI (Claude Code, Codex, Antigravity, Hermes, pi or a local LLM) for the right app: every suggestion is checked against pacman, AUR and Flatpak and installed only on your click. Updates from pacman, AUR, Flatpak and AppImages in one list; apps in folders, cards, icons or a 3D cube; an optional dock. The bar icon opens Maprisma Launcher (its checksum-verified AppImage is installed on the first click).",
   "homepage": "https://github.com/maprisma/launcher",
   "repository": "https://github.com/maprisma/omarchy-maprisma-launcher",
   "keywords": [
     "apps",
-    "launcher",
-    "maprisma",
-    "shortcuts",
-    "dock",
+    "software",
     "install",
-    "groups",
-    "folders",
+    "updates",
+    "shortcuts",
+    "keybindings",
+    "launcher",
+    "dock",
     "ai",
-    "omarchy"
+    "maprisma"
   ],
   "kinds": [
     "bar-widget"
@@ -28,7 +28,7 @@
     "barWidget": "BarWidget.qml"
   },
   "barWidget": {
-    "displayName": "Maprisma Launcher",
+    "displayName": "Maprisma Apps & Shortcuts",
     "description": "Open or close Maprisma Launcher",
     "category": "Compositor",
     "allowMultiple": false,
