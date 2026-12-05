@@ -3,48 +3,82 @@
 # github.com/maprisma/launcher/releases). The app keeps one window; --toggle shows it, or hides it when
 # it is shown and focused.
 #
-# --check (the bar widget, on a click): exit 0 when the app is installed, 3 when
+# The only program this script ever starts is the copy the plugin's installer
+# placed: ~/.local/bin/maprisma-launcher, a regular file of this user (not a
+# link) in folders only this user may change, whose size and SHA-256 are still
+# the ones pinned in release-pin.sh. Nothing is looked up on the caller's
+# PATH: PATH is set to the system folders below before anything runs.
+# Anything else at that place counts as not installed.
+#
+# --check (the bar widget, on a click): exit 0 when that copy is there, 3 when
 # not; the widget then shows its install panel instead (maprisma-launcher-install).
 #
-# --dock (the bar widget, when the shell loads): start the app's optional dock.
-# The dock quits at once when it is switched off in the app's Settings, and a
-# second start only makes a running dock re-read its settings. Not installed:
-# nothing happens.
+# --dock (the bar widget, when the shell loads): start the app's optional dock,
+# only when it is switched on in the app's Settings (settings.json, checked
+# first, before the app file is even looked at). Switched off, or not
+# installed: nothing is started.
 #
 # This script installs nothing and takes no other input.
 set -u
-app=$(command -v maprisma-launcher 2>/dev/null || true)
-# Installed by the panel but ~/.local/bin not on the shell's PATH: used only
-# when the installer would accept the folder (ours, written only by us, no
-# symlink or folder others may change above it) and the file is our own
-# regular file, not a link.
-if [ -z "$app" ] && [ -n "${HOME:-}" ]; then
-  fallback="$HOME/.local/bin/maprisma-launcher"
-  if [ -f "$fallback" ] && [ ! -L "$fallback" ] && [ -O "$fallback" ] && [ -x "$fallback" ] &&
-    . "${0%/*}/folder-checks.sh" && private_tree "$HOME/.local/bin" && no_shared_write "$fallback"; then
-    app=$fallback
-  fi
-fi
+PATH=/usr/bin:/bin
+export PATH
+case "${1:-}" in "" | --check | --dock) ;; *) exit 2 ;; esac
+case "${HOME:-}" in /*) ;; *) exit 3 ;; esac
+
+# The dock's switch in the app's settings.json, which the app writes with
+# two-space indentation (JsonEncoder.withIndent): a top-level key is a line of
+# its own with exactly two spaces in front; nested ones have more. Only a
+# regular file of at most 1 MiB (the app's own limit for its configuration),
+# so nothing is read from a pipe or a device. Anything else (missing, odd,
+# written differently by hand): off.
+dock_enabled() {
+  case "${XDG_CONFIG_HOME:-}" in
+    /*) settings="$XDG_CONFIG_HOME/maprisma-launcher/settings.json" ;;
+    "") settings="$HOME/.config/maprisma-launcher/settings.json" ;;
+    *) return 1 ;;
+  esac
+  [ -f "$settings" ] || return 1
+  size=$(stat -L -c %s -- "$settings" 2>/dev/null) || return 1
+  [ "$size" -le 1048576 ] 2>/dev/null || return 1
+  LC_ALL=C grep -Eq '^  "dock_enabled": true,?$' < "$settings" 2>/dev/null
+}
+
+# The installer's copy, checked as described above.
+app="$HOME/.local/bin/maprisma-launcher"
+pinned_app() {
+  [ -f "$app" ] && [ ! -L "$app" ] && [ -O "$app" ] && [ -x "$app" ] || return 1
+  . "${0%/*}/folder-checks.sh" || return 1
+  . "${0%/*}/release-pin.sh" || return 1
+  private_tree "$HOME/.local/bin" && no_shared_write "$app" || return 1
+  [ "$(stat -c %s -- "$app")" = "$SIZE" ] || return 1
+  [ "$(sha256sum -- "$app" | cut -d' ' -f1)" = "$SHA256" ]
+}
+
 case "${1:-}" in
   --check)
-    [ -n "$app" ] && exit 0
+    pinned_app && exit 0
     exit 3
+    ;;
+  --dock)
+    dock_enabled || exit 0
+    pinned_app || exit 0
+    ;;
+  *)
+    if ! pinned_app; then
+      if [ -x /usr/bin/notify-send ]; then
+        # -u normal, no markup in the text, no action that runs anything.
+        exec /usr/bin/notify-send -a "Maprisma Launcher" "Maprisma Launcher is not installed" \
+          "Click the Maprisma Launcher icon in the bar to install it."
+      fi
+      exit 1
+    fi
     ;;
 esac
 # Without FUSE 2 an AppImage still runs by unpacking itself first.
-if [ -n "$app" ] && ! { ldconfig -p | grep -q 'libfuse\.so\.2'; } 2>/dev/null; then
+if ! { ldconfig -p | grep -q 'libfuse\.so\.2'; } 2>/dev/null; then
   export APPIMAGE_EXTRACT_AND_RUN=1
 fi
-if [ "${1:-}" = "--dock" ]; then
-  [ -n "$app" ] || exit 0
+if [ "${1:-}" = --dock ]; then
   exec /usr/bin/setsid -f -- "$app" --dock
 fi
-if [ -n "$app" ]; then
-  exec /usr/bin/setsid -f -- "$app" --toggle
-fi
-if command -v notify-send >/dev/null 2>&1; then
-  # -u normal, no markup in the text, no action that runs anything.
-  exec notify-send -a "Maprisma Launcher" "Maprisma Launcher is not installed" \
-    "Click the Maprisma Launcher icon in the bar to install it."
-fi
-exit 1
+exec /usr/bin/setsid -f -- "$app" --toggle

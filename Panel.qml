@@ -26,7 +26,7 @@ Panel {
   readonly property real downloaded: hostWidget ? hostWidget.downloaded : 0
   readonly property real total: hostWidget ? hostWidget.total : 0
   readonly property string version: "0.5.6"
-  // The same version and size as maprisma-launcher-install pins (tests/test-install.sh checks both).
+  // The same version and size as release-pin.sh (tests/test-install.sh checks both).
   readonly property real sizeBytes: 15849976
   readonly property string sizeMb: mb(sizeBytes)
   function t(key, args) { return hostWidget ? hostWidget.t(key, args) : key }

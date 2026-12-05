@@ -113,7 +113,7 @@ var STRINGS = {
       "removeHint": "To remove it later, delete ~/.local/bin/maprisma-launcher.",
       "errDownload": "The download did not work. Check the internet connection and try again.",
       "errChecksum": "The downloaded file did not match the expected fingerprint and was deleted.",
-      "errExists": "Something is already at ~/.local/bin/maprisma-launcher, so nothing was changed.",
+      "errExists": "Another file is already at ~/.local/bin/maprisma-launcher (not the version this plugin checks), so nothing was changed. Delete it, then try again.",
       "errArch": "Maprisma Launcher is only available for x86_64 PCs.",
       "errCurl": "The program curl is missing, so nothing can be downloaded.",
       "errOther": "The installation did not work ({0})."
@@ -154,7 +154,7 @@ var STRINGS = {
       "removeHint": "Zum späteren Entfernen ~/.local/bin/maprisma-launcher löschen.",
       "errDownload": "Das Herunterladen hat nicht geklappt. Prüfe die Internetverbindung und versuche es noch einmal.",
       "errChecksum": "Die geladene Datei passte nicht zum erwarteten Fingerabdruck und wurde gelöscht.",
-      "errExists": "Unter ~/.local/bin/maprisma-launcher liegt schon etwas, daher wurde nichts geändert.",
+      "errExists": "Unter ~/.local/bin/maprisma-launcher liegt schon eine andere Datei (nicht die Version, die dieses Plugin prüft), daher wurde nichts geändert. Lösche sie und versuche es noch einmal.",
       "errArch": "Maprisma Launcher gibt es nur für x86_64-PCs.",
       "errCurl": "Das Programm curl fehlt, daher kann nichts geladen werden.",
       "errOther": "Die Installation hat nicht geklappt ({0})."
@@ -195,7 +195,7 @@ var STRINGS = {
       "removeHint": "Pour le retirer plus tard, supprime ~/.local/bin/maprisma-launcher.",
       "errDownload": "Le téléchargement a échoué. Vérifie la connexion internet et réessaie.",
       "errChecksum": "Le fichier téléchargé ne correspondait pas à l'empreinte attendue et a été supprimé.",
-      "errExists": "Quelque chose existe déjà sous ~/.local/bin/maprisma-launcher, rien n'a donc été modifié.",
+      "errExists": "Un autre fichier existe déjà sous ~/.local/bin/maprisma-launcher (pas la version que ce plugin vérifie), rien n'a donc été modifié. Supprime-le, puis réessaie.",
       "errArch": "Maprisma Launcher n'existe que pour les PC x86_64.",
       "errCurl": "Le programme curl est absent, rien ne peut être téléchargé.",
       "errOther": "L'installation a échoué ({0})."
@@ -236,7 +236,7 @@ var STRINGS = {
       "removeHint": "Para quitarlo más tarde, borra ~/.local/bin/maprisma-launcher.",
       "errDownload": "La descarga no funcionó. Comprueba la conexión a internet e inténtalo de nuevo.",
       "errChecksum": "El archivo descargado no coincidía con la huella esperada y se ha borrado.",
-      "errExists": "Ya hay algo en ~/.local/bin/maprisma-launcher, así que no se ha cambiado nada.",
+      "errExists": "Ya hay otro archivo en ~/.local/bin/maprisma-launcher (no la versión que comprueba este plugin), así que no se ha cambiado nada. Bórralo y vuelve a intentarlo.",
       "errArch": "Maprisma Launcher solo está disponible para PC x86_64.",
       "errCurl": "Falta el programa curl, así que no se puede descargar nada.",
       "errOther": "La instalación no funcionó ({0})."
@@ -277,7 +277,7 @@ var STRINGS = {
       "removeHint": "Per rimuoverlo in seguito, elimina ~/.local/bin/maprisma-launcher.",
       "errDownload": "Il download non è riuscito. Controlla la connessione a internet e riprova.",
       "errChecksum": "Il file scaricato non corrispondeva all'impronta prevista ed è stato eliminato.",
-      "errExists": "In ~/.local/bin/maprisma-launcher c'è già qualcosa, quindi non è stato cambiato nulla.",
+      "errExists": "In ~/.local/bin/maprisma-launcher c'è già un altro file (non la versione che questo plugin verifica), quindi non è stato cambiato nulla. Eliminalo, poi riprova.",
       "errArch": "Maprisma Launcher è disponibile solo per PC x86_64.",
       "errCurl": "Manca il programma curl, quindi non si può scaricare nulla.",
       "errOther": "L'installazione non è riuscita ({0})."
@@ -318,7 +318,7 @@ var STRINGS = {
       "removeHint": "Para o remover mais tarde, apaga ~/.local/bin/maprisma-launcher.",
       "errDownload": "A transferência falhou. Verifica a ligação à internet e tenta de novo.",
       "errChecksum": "O ficheiro transferido não correspondia à impressão digital esperada e foi apagado.",
-      "errExists": "Já existe algo em ~/.local/bin/maprisma-launcher, por isso nada foi alterado.",
+      "errExists": "Já existe outro ficheiro em ~/.local/bin/maprisma-launcher (não a versão que este plugin verifica), por isso nada foi alterado. Apaga-o e tenta de novo.",
       "errArch": "O Maprisma Launcher só está disponível para PCs x86_64.",
       "errCurl": "Falta o programa curl, por isso não é possível transferir nada.",
       "errOther": "A instalação falhou ({0})."
@@ -359,7 +359,7 @@ var STRINGS = {
       "removeHint": "Om hem later te verwijderen, wis ~/.local/bin/maprisma-launcher.",
       "errDownload": "Het downloaden is mislukt. Controleer de internetverbinding en probeer het opnieuw.",
       "errChecksum": "Het gedownloade bestand kwam niet overeen met de verwachte vingerafdruk en is verwijderd.",
-      "errExists": "Er staat al iets op ~/.local/bin/maprisma-launcher, dus er is niets veranderd.",
+      "errExists": "Er staat al een ander bestand op ~/.local/bin/maprisma-launcher (niet de versie die deze plugin controleert), dus er is niets veranderd. Wis het en probeer het opnieuw.",
       "errArch": "Maprisma Launcher is alleen beschikbaar voor x86_64-pc's.",
       "errCurl": "Het programma curl ontbreekt, dus er kan niets worden gedownload.",
       "errOther": "De installatie is mislukt ({0})."
@@ -400,7 +400,7 @@ var STRINGS = {
       "removeHint": "Aby go później usunąć, skasuj ~/.local/bin/maprisma-launcher.",
       "errDownload": "Pobieranie się nie udało. Sprawdź połączenie z internetem i spróbuj ponownie.",
       "errChecksum": "Pobrany plik nie pasował do oczekiwanego odcisku i został usunięty.",
-      "errExists": "W ~/.local/bin/maprisma-launcher coś już jest, więc niczego nie zmieniono.",
+      "errExists": "W ~/.local/bin/maprisma-launcher jest już inny plik (nie ta wersja, którą sprawdza ta wtyczka), więc niczego nie zmieniono. Usuń go i spróbuj ponownie.",
       "errArch": "Maprisma Launcher jest dostępny tylko dla komputerów x86_64.",
       "errCurl": "Brakuje programu curl, więc nie można niczego pobrać.",
       "errOther": "Instalacja się nie udała ({0})."

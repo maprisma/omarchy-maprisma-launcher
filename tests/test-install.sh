@@ -2,8 +2,8 @@
 # The installer against a fake curl (it records its arguments and writes a
 # chosen file): the pinned address and limits, the checksum, no overwriting
 # of anything at the target (a file, a dangling link), no leftovers, and no
-# input taken. A test copy pins the fake file's checksum and size; the real
-# script's pins are checked by "tests/test-install.sh --online" (downloads 11 MB).
+# input taken. A test copy of release-pin.sh pins the fake file's checksum and
+# size; the real pins are checked by "tests/test-install.sh --online" (downloads 16 MB).
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
@@ -19,7 +19,8 @@ fi
 
 printf 'fake appimage\n' > "$work/payload"
 sum=$(sha256sum "$work/payload" | cut -d' ' -f1); size=$(stat -c %s "$work/payload")
-sed -e "s/^SHA256=.*/SHA256=$sum/" -e "s/^SIZE=.*/SIZE=$size/" "$here/maprisma-launcher-install" > "$work/install"
+cp "$here/maprisma-launcher-install" "$work/install"
+sed -e "s/^SHA256=.*/SHA256=$sum/" -e "s/^SIZE=.*/SIZE=$size/" "$here/release-pin.sh" > "$work/release-pin.sh"
 cp "$here/folder-checks.sh" "$work/"
 mkdir "$work/bin"
 cat > "$work/bin/curl" <<FAKE
@@ -115,11 +116,11 @@ done
 echo "folders: OK"
 
 # The README's manual install names the same pinned SHA-256 as the installer.
-pinned=$(sed -n 's/^SHA256=//p' "$here/maprisma-launcher-install")
+pinned=$(sed -n 's/^SHA256=//p' "$here/release-pin.sh")
 grep -q "SHA-256 is \`$pinned\`" "$here/README.md" || fail "readme sha"
 
 # The panel shows the version and size the installer pins.
-pinned_version=$(sed -n 's/^VERSION=//p' "$here/maprisma-launcher-install")
-pinned_size=$(sed -n 's/^SIZE=//p' "$here/maprisma-launcher-install")
+pinned_version=$(sed -n 's/^VERSION=//p' "$here/release-pin.sh")
+pinned_size=$(sed -n 's/^SIZE=//p' "$here/release-pin.sh")
 grep -q "property string version: \"$pinned_version\"" "$here/Panel.qml" || fail "panel version"
 grep -q "property real sizeBytes: $pinned_size\$" "$here/Panel.qml" || fail "panel size"

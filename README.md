@@ -61,7 +61,9 @@ Then **click the Maprisma Launcher icon in the bar**. The app is not there yet, 
 
 No administrator rights are needed: the app is saved for your user only, as `~/.local/bin/maprisma-launcher`. Without FUSE 2 the AppImage still runs (it unpacks itself first).
 
-Prefer to install it yourself? Download `Maprisma-Launcher-0.5.6-x86_64.AppImage` from the [release page](https://github.com/maprisma/launcher/releases/tag/v0.5.6), check that its SHA-256 is `160a5bee72747996d6aef4e66f0465aa99663bc2461480a8f7966e7cb1644db5`, make it executable (`chmod +x Maprisma-Launcher-0.5.6-x86_64.AppImage`), and put it on your `PATH` as `maprisma-launcher` in a folder only you can change.
+Prefer to install it yourself? Download `Maprisma-Launcher-0.5.6-x86_64.AppImage` from the [release page](https://github.com/maprisma/launcher/releases/tag/v0.5.6), check that its SHA-256 is `160a5bee72747996d6aef4e66f0465aa99663bc2461480a8f7966e7cb1644db5`, make it executable (`chmod +x Maprisma-Launcher-0.5.6-x86_64.AppImage`), and save it as `~/.local/bin/maprisma-launcher`. The plugin starts only that file, and only while its size and SHA-256 are the pinned ones; it never runs a `maprisma-launcher` found elsewhere on your `PATH`.
+
+When a later version of this plugin pins a newer app release, the bar icon shows the install panel again: delete `~/.local/bin/maprisma-launcher`, then click **Install Maprisma Launcher**.
 
 To remove the app: `rm ~/.local/bin/maprisma-launcher` (your settings stay in `~/.config/maprisma-launcher`). To remove the plugin:
 
@@ -75,11 +77,13 @@ omarchy plugin remove ubruckhaus.maprisma-launcher
 
 ## What the plugin does
 
-A click on the bar icon runs `maprisma-launcher-toggle --check`. When the app is installed, `maprisma-launcher-toggle` invokes `maprisma-launcher --toggle` (the app keeps a single window and shows or hides it). When it is not, the widget opens its install panel (`Panel.qml`).
+A click on the bar icon runs `maprisma-launcher-toggle --check`. When the app is installed, `maprisma-launcher-toggle` invokes `~/.local/bin/maprisma-launcher --toggle` (the app keeps a single window and shows or hides it). When it is not, the widget opens its install panel (`Panel.qml`).
 
-**Installer (only on the panel's Install button):** `maprisma-launcher-install` downloads one fixed file, `https://github.com/maprisma/launcher/releases/download/v0.5.6/Maprisma-Launcher-0.5.6-x86_64.AppImage`, with `curl` (HTTPS only, also for redirects; size and time limits). It keeps the file only if its size and SHA-256 match the values pinned in the script, and places it as `~/.local/bin/maprisma-launcher` with a hard link that fails instead of replacing anything: if a file, link or folder is already there, nothing is changed. It also stops before downloading anything when `~/.local/bin` is not a real folder of the user that only the user may write to, or when a folder above it is a symlink or may be changed by other accounts (root-owned sticky folders such as `/tmp` are fine). It takes no arguments and never asks for root or administrator rights. Failed downloads and normal interruptions clean up the temporary file; an uncatchable kill may leave a temporary folder. This is the plugin's only network access, and it happens only after that click.
+**The only program the toggle script starts** is `~/.local/bin/maprisma-launcher`, and only when it is a regular file of the user (not a link), in folders only the user may change (the same checks as the installer's), and its size and SHA-256 are still the ones pinned in `release-pin.sh`, the file the installer checks downloads against. Anything else there counts as not installed. The script sets `PATH=/usr/bin:/bin` before it runs anything, so nothing is looked up on the caller's `PATH`.
 
-When the shell starts, the widget also runs `maprisma-launcher-toggle --dock` to launch the optional dock if enabled in **Settings › Dock** (off by default; requires the `gtk-layer-shell` package). With the dock disabled, the process exits immediately; without the app installed, nothing happens. The plugin starts no background daemon and takes no text input.
+**Installer (only on the panel's Install button):** `maprisma-launcher-install` downloads one fixed file, `https://github.com/maprisma/launcher/releases/download/v0.5.6/Maprisma-Launcher-0.5.6-x86_64.AppImage`, with `curl` (HTTPS only, also for redirects; size and time limits). It keeps the file only if its size and SHA-256 match the values pinned in `release-pin.sh`, and places it as `~/.local/bin/maprisma-launcher` with a hard link that fails instead of replacing anything: if a file, link or folder is already there, nothing is changed. It also stops before downloading anything when `~/.local/bin` is not a real folder of the user that only the user may write to, or when a folder above it is a symlink or may be changed by other accounts (root-owned sticky folders such as `/tmp` are fine). It takes no arguments and never asks for root or administrator rights. Failed downloads and normal interruptions clean up the temporary file; an uncatchable kill may leave a temporary folder. This is the plugin's only network access, and it happens only after that click.
+
+When the shell starts, the widget also runs `maprisma-launcher-toggle --dock` for the optional dock (**Settings › Dock** in the app, off by default; requires the `gtk-layer-shell` package). The script first reads the switch in the app's `~/.config/maprisma-launcher/settings.json` (a regular file of at most 1 MiB; `"dock_enabled": true` as a top-level key) and stops when it is off, before it looks at the app file at all; only when it is on does it start the checked copy above with `--dock`. Without the app installed, nothing happens. The plugin starts no background daemon and takes no text input.
 
 ## Languages
 
@@ -89,7 +93,7 @@ All settings, groups, and history belong to the app (`~/.config/maprisma-launche
 
 ## Tests
 
-`sh tests/test-toggle.sh` tests the toggle script with a mock app binary and notifier.
+`sh tests/test-toggle.sh` tests the toggle script with a mock app binary and notifier; `sh tests/test-install.sh` tests the installer against a fake `curl`.
 
 ## License
 

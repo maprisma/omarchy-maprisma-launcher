@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install the Maprisma Launcher app for the current user: the one AppImage
-# below, from the app's GitHub release, checked against the SHA-256 pinned
-# here, as ~/.local/bin/maprisma-launcher. Started only by the Install button
+# pinned in release-pin.sh, from the app's GitHub release, checked against
+# its SHA-256 and size, as ~/.local/bin/maprisma-launcher. Started only by the Install button
 # in the plugin's panel (BarWidget.qml → Panel.qml), never on its own.
 #
 # - One fixed HTTPS address (redirects only to HTTPS), a size and time limit.
@@ -15,13 +15,11 @@
 set -u
 umask 022
 
-VERSION=0.5.6
-FILE="Maprisma-Launcher-$VERSION-x86_64.AppImage"
-URL="https://github.com/maprisma/launcher/releases/download/v$VERSION/$FILE"
-SHA256=160a5bee72747996d6aef4e66f0465aa99663bc2461480a8f7966e7cb1644db5
-SIZE=15849976
-
 fail() { echo "error $1"; exit "${2:-1}"; }
+
+# VERSION, FILE, SHA256, SIZE: the pinned release, shared with maprisma-launcher-toggle.
+. "${0%/*}/release-pin.sh" || fail pin
+URL="https://github.com/maprisma/launcher/releases/download/v$VERSION/$FILE"
 
 [ "$#" -eq 0 ] || fail usage 2
 [ "$(uname -m)" = x86_64 ] || fail arch

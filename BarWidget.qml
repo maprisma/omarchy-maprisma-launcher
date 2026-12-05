@@ -86,8 +86,10 @@ BarWidget {
   function toggle() { if (panelLoader.item) panelLoader.item.toggle() }
   function closeForPopoutSwitch() { if (panelLoader.item) panelLoader.item.closeForPopoutSwitch() }
 
-  // The app's optional dock (Settings › Dock in the app): started with the shell. It quits at
-  // once when switched off, and a second start only makes a running dock re-read its settings.
+  // The app's optional dock (Settings › Dock in the app), at shell start: the toggle script
+  // first reads the dock switch in the app's settings.json and stops when it is off; only when
+  // it is on does it start the installer's checksum-pinned copy of the app (never one found
+  // on PATH). A second start only makes a running dock re-read its settings.
   Component.onCompleted: Quickshell.execDetached([root.togglePath, "--dock"])
   onBarChanged: injectPanel()
 

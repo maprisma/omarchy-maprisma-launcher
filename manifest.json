@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ubruckhaus.maprisma-launcher",
   "name": "Maprisma Apps & Shortcuts",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "author": "Uwe Bruckhaus",
   "license": "MIT",
   "description": "Find, install, update and launch your apps, and set global shortcuts on a live key map. Ask AI (Claude Code, Codex, Antigravity, Hermes, pi or a local LLM) for the right app: every suggestion is checked against pacman, AUR and Flatpak and installed only on your click. Updates from pacman, AUR, Flatpak and AppImages in one list; apps in folders, cards, icons or a 3D cube; an optional dock. The bar icon opens Maprisma Launcher (its checksum-verified AppImage is installed on the first click).",

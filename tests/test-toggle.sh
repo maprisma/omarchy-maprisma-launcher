@@ -1,59 +1,123 @@
 #!/bin/sh
-# The toggle script: starts the installed app with --toggle; --check says
-# whether it is installed (the widget's install panel otherwise); without it,
-# a note (here a fake notify-send records its words) and nothing else runs.
-# HOME is a throwaway folder: the real ~/.local/bin is never looked at.
+# The toggle script. It only ever starts ~/.local/bin/maprisma-launcher, and
+# only while that file still has the size and SHA-256 pinned in
+# release-pin.sh (here: a fake app whose own checksum a test copy of the pin
+# file names); never a program found on PATH. --check says whether that copy
+# is there; --dock starts nothing unless the dock is on in the app's
+# settings.json, and checks that before it looks at the app file.
+# HOME is a throwaway folder: the real ~/.local/bin and ~/.config are never
+# looked at. The test copy runs a fake notify-send instead of the real one.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
+toggle=${TOGGLE:-$here/maprisma-launcher-toggle}
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+fail() { echo "FAIL: $*"; exit 1; }
 export HOME="$work/home"
-mkdir -p "$HOME" "$work/with" "$work/without"
-# The folder checks need these; "without" means without the app only.
-for tool in stat id; do ln -s "$(command -v "$tool")" "$work/without/$tool"; done
-printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s/args"\n/usr/bin/ps -o sid= -p $$ > "%s/app-sid"\n' "$work" "$work" > "$work/with/maprisma-launcher"
-printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s/note"\n' "$work" > "$work/without/notify-send"
-chmod +x "$work/with/maprisma-launcher" "$work/without/notify-send"
+unset XDG_CONFIG_HOME
+mkdir -p "$HOME/.local/bin" "$work/fake" "$work/onpath" "$work/plugin" "$work/real"
+
+# The fake app records its arguments and session; the pins name its checksum.
+printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s/args"\n/usr/bin/ps -o sid= -p $$ > "%s/app-sid"\n' "$work" "$work" > "$work/app"
+chmod 755 "$work/app"
+sum=$(sha256sum "$work/app" | cut -d' ' -f1); size=$(stat -c %s "$work/app")
+# A same-size impostor with another checksum.
+sed 's/args/argz/' "$work/app" > "$work/impostor"; chmod 755 "$work/impostor"
+for dir in plugin real; do
+  cp "$here/folder-checks.sh" "$work/$dir/"
+  sed -e "s/^SHA256=.*/SHA256=$sum/" -e "s/^SIZE=.*/SIZE=$size/" "$here/release-pin.sh" > "$work/$dir/release-pin.sh"
+done
+# "real": the script as shipped. "plugin": the same with a fake notify-send and
+# sha256sum (it records each use) in front of the system folders.
+cp "$toggle" "$work/real/maprisma-launcher-toggle"
+sed -e "s|^PATH=/usr/bin:/bin\$|PATH=$work/fake:/usr/bin:/bin|" \
+  -e "s|/usr/bin/notify-send|$work/fake/notify-send|g" "$toggle" > "$work/plugin/maprisma-launcher-toggle"
+printf '#!/bin/sh\nprintf "%%s\\n" "$@" > "%s/note"\n' "$work" > "$work/fake/notify-send"
+printf '#!/bin/sh\necho used >> "%s/hashed"\nexec /usr/bin/sha256sum "$@"\n' "$work" > "$work/fake/sha256sum"
+chmod 755 "$work/fake/notify-send" "$work/fake/sha256sum"
+# A maprisma-launcher on the caller's PATH: must never run.
+printf '#!/bin/sh\ntouch "%s/path-app-ran"\n' "$work" > "$work/onpath/maprisma-launcher"
+chmod 755 "$work/onpath/maprisma-launcher"
+
+T="$work/plugin/maprisma-launcher-toggle"
+R="$work/real/maprisma-launcher-toggle"
+run() { PATH="$work/onpath:/usr/bin:/bin" /bin/sh "$@"; }
+code_of() { set +e; run "$@"; c=$?; set -e; echo "$c"; }
 wait_args() {
   i=0
   while [ ! -s "$work/args" ] && [ "$i" -lt 100 ]; do sleep 0.02; i=$((i + 1)); done
-  [ -s "$work/args" ] || { echo "FAIL: app did not start"; exit 1; }
+  [ -s "$work/args" ] || fail "app did not start"
 }
-PATH="$work/with" /bin/sh "$here/maprisma-launcher-toggle"
-wait_args
-[ "$(cat "$work/args")" = "--toggle" ] || { echo "FAIL: app args"; exit 1; }
+none_started() {
+  sleep 0.3
+  [ ! -e "$work/args" ] && [ ! -e "$work/argz" ] && [ ! -e "$work/path-app-ran" ] || fail "$1"
+}
+settings="$HOME/.config/maprisma-launcher/settings.json"
+dock() { mkdir -p "${settings%/*}"; printf '{\n  "language": "en",\n  "dock_enabled": %s,\n  "dock_pinned": []\n}\n' "$1" > "$settings"; }
+
+# Not installed, only on PATH: not found, nothing started (as shipped too).
+[ "$(code_of "$T" --check)" = 3 ] || fail "check without the installer's copy"
+[ "$(code_of "$R" --check)" = 3 ] || fail "app on PATH trusted"
+dock true
+run "$R" --dock; none_started "app on PATH started as dock"
+run "$T"; none_started "app on PATH toggled"
+grep -q "bar to install it" "$work/note" || fail "no install note"
+
+# The installer's copy: found, started with --toggle in its own session.
+cp "$work/app" "$HOME/.local/bin/maprisma-launcher"
+run "$T" --check || fail "check with the pinned copy"
+run "$T"; wait_args
+[ "$(cat "$work/args")" = "--toggle" ] || fail "app args"
 i=0; while [ ! -s "$work/app-sid" ] && [ "$i" -lt 100 ]; do sleep 0.02; i=$((i + 1)); done
-[ -s "$work/app-sid" ] && [ "$(tr -d ' ' < "$work/app-sid")" != "$(/usr/bin/ps -o sid= -p $$ | tr -d ' ')" ] || { echo "FAIL: app inherited terminal session"; exit 1; }
-PATH="$work/with" /bin/sh "$here/maprisma-launcher-toggle" --check || { echo "FAIL: check with app"; exit 1; }
-set +e; PATH="$work/without" /bin/sh "$here/maprisma-launcher-toggle" --check; code=$?; set -e
-[ "$code" = 3 ] || { echo "FAIL: check without app ($code)"; exit 1; }
-PATH="$work/without" /bin/sh "$here/maprisma-launcher-toggle"
-grep -q "bar to install it" "$work/note" || { echo "FAIL: no install note"; exit 1; }
-if PATH="/nonexistent" /bin/sh "$here/maprisma-launcher-toggle"; then echo "FAIL: should fail"; exit 1; fi
-# --dock: the app's dock; without the app nothing at all (no note at every shell start).
+[ -s "$work/app-sid" ] && [ "$(tr -d ' ' < "$work/app-sid")" != "$(/usr/bin/ps -o sid= -p $$ | tr -d ' ')" ] || fail "app inherited terminal session"
 rm -f "$work/args"
-PATH="$work/with" /bin/sh "$here/maprisma-launcher-toggle" --dock
-wait_args
-[ "$(cat "$work/args")" = "--dock" ] || { echo "FAIL: dock args"; exit 1; }
-rm -f "$work/note"
-PATH="$work/without" /bin/sh "$here/maprisma-launcher-toggle" --dock || { echo "FAIL: dock without app"; exit 1; }
-[ ! -e "$work/note" ] || { echo "FAIL: a note for the dock"; exit 1; }
-# Installed by the panel into ~/.local/bin, which is not on PATH: still found.
-mkdir -p "$HOME/.local/bin" && cp "$work/with/maprisma-launcher" "$HOME/.local/bin/"
-PATH="$work/without" /bin/sh "$here/maprisma-launcher-toggle" --check || { echo "FAIL: ~/.local/bin not found"; exit 1; }
+
+# --dock: started only while the dock is switched on.
+run "$T" --dock; wait_args
+[ "$(cat "$work/args")" = "--dock" ] || fail "dock args"
 rm -f "$work/args"
-PATH="$work/without" /bin/sh "$here/maprisma-launcher-toggle"
-wait_args
-[ "$(cat "$work/args")" = "--toggle" ] || { echo "FAIL: ~/.local/bin app args"; exit 1; }
-# ... but not from a ~/.local/bin others may write to, nor through a symlinked home, nor a link.
+mkdir -p "$work/xdg/maprisma-launcher"; mv "$settings" "$work/xdg/maprisma-launcher/"
+XDG_CONFIG_HOME="$work/xdg" run "$T" --dock; wait_args
+rm -f "$work/args" "$work/hashed"
+# Off, missing, only nested, too large, a pipe: nothing started, the app not even hashed.
+mv "$work/xdg/maprisma-launcher/settings.json" "$settings"
+for state in false missing nested large fifo relative; do
+  dock true
+  case $state in
+    false) dock false ;;
+    missing) rm "$settings" ;;
+    nested) printf '{\n  "other": {\n    "dock_enabled": true\n  }\n}\n' > "$settings" ;;
+    large) head -c 1048577 /dev/zero | tr '\0' ' ' >> "$settings" ;;
+    fifo) rm "$settings"; mkfifo "$settings" ;;
+  esac
+  if [ "$state" = relative ]; then
+    XDG_CONFIG_HOME=relative timeout 5 sh -c 'PATH="$1:/usr/bin:/bin" /bin/sh "$2" --dock' _ "$work/onpath" "$T" || fail "dock $state"
+  else
+    timeout 5 sh -c 'PATH="$1:/usr/bin:/bin" /bin/sh "$2" --dock' _ "$work/onpath" "$T" || fail "dock $state"
+  fi
+  none_started "dock started with settings $state"
+  [ ! -e "$work/hashed" ] || fail "app looked at with the dock $state"
+  rm -f "$settings"
+done
+
+# A file that is not the pinned release (another build, a link, shared folders): refused.
+dock true
+cp "$work/impostor" "$HOME/.local/bin/maprisma-launcher"
+[ "$(code_of "$T" --check)" = 3 ] || fail "impostor accepted"
+run "$T" --dock; run "$T"; none_started "impostor started"
+cp "$work/app" "$HOME/.local/bin/maprisma-launcher"
 chmod 777 "$HOME/.local/bin"
-set +e; PATH="$work/without" /bin/sh "$here/maprisma-launcher-toggle" --check; code=$?; set -e
-[ "$code" = 3 ] || { echo "FAIL: shared ~/.local/bin trusted ($code)"; exit 1; }
+[ "$(code_of "$T" --check)" = 3 ] || fail "shared ~/.local/bin trusted"
 chmod 755 "$HOME/.local/bin"
 ln -s "$HOME" "$work/home-link"
-set +e; HOME="$work/home-link" PATH="$work/without" /bin/sh "$here/maprisma-launcher-toggle" --check; code=$?; set -e
-[ "$code" = 3 ] || { echo "FAIL: symlinked home trusted ($code)"; exit 1; }
+set +e; HOME="$work/home-link" PATH="$work/onpath:/usr/bin:/bin" /bin/sh "$T" --check; code=$?; set -e
+[ "$code" = 3 ] || fail "symlinked home trusted ($code)"
 mv "$HOME/.local/bin/maprisma-launcher" "$work/real-app"; ln -s "$work/real-app" "$HOME/.local/bin/maprisma-launcher"
-set +e; PATH="$work/without" /bin/sh "$here/maprisma-launcher-toggle" --check; code=$?; set -e
-[ "$code" = 3 ] || { echo "FAIL: linked app trusted ($code)"; exit 1; }
+[ "$(code_of "$T" --check)" = 3 ] || fail "linked app trusted"
 rm "$HOME/.local/bin/maprisma-launcher"; mv "$work/real-app" "$HOME/.local/bin/maprisma-launcher"
+[ "$(code_of "$T" --bogus)" = 2 ] || fail "took another argument"
+none_started "something started by a refused call"
+
+# As shipped: the PATH is fixed before anything runs, the pins are one file.
+grep -qx 'PATH=/usr/bin:/bin' "$toggle" || fail "PATH not fixed"
+! grep -q 'command -v' "$toggle" || fail "a PATH lookup"
 echo "toggle: OK"
