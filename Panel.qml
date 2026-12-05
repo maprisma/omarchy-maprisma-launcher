@@ -25,7 +25,7 @@ Panel {
   readonly property string step: hostWidget ? hostWidget.installStep : ""
   readonly property real downloaded: hostWidget ? hostWidget.downloaded : 0
   readonly property real total: hostWidget ? hostWidget.total : 0
-  readonly property string version: "0.5.7"
+  readonly property string version: "0.5.8"
   // The same version and size as release-pin.sh (tests/test-install.sh checks both).
   readonly property real sizeBytes: 15759864
   readonly property string sizeMb: mb(sizeBytes)
