@@ -27,20 +27,37 @@ case "${HOME:-}" in /*) ;; *) exit 3 ;; esac
 
 # The dock's switch in the app's settings.json, which the app writes with
 # two-space indentation (JsonEncoder.withIndent): a top-level key is a line of
-# its own with exactly two spaces in front; nested ones have more. Only a
-# regular file of at most 1 MiB (the app's own limit for its configuration),
-# so nothing is read from a pipe or a device. Anything else (missing, odd,
-# written differently by hand): off.
+# its own with exactly two spaces in front; nested ones have more.
+# The app's folder must be private (private_tree: ours, written only by us,
+# every folder above it stable), so nobody else can put anything there. The
+# file is then opened once (python3 -I): no link (O_NOFOLLOW), no wait on a
+# pipe (O_NONBLOCK); that same open file must be a regular file of this user,
+# and at most 1 MiB + 1 byte of it is read (the app's own limit for its
+# configuration is 1 MiB). The switch is looked for only in those bytes.
+# Anything else (missing, odd, too large, written differently by hand): off.
 dock_enabled() {
   case "${XDG_CONFIG_HOME:-}" in
-    /*) settings="$XDG_CONFIG_HOME/maprisma-launcher/settings.json" ;;
-    "") settings="$HOME/.config/maprisma-launcher/settings.json" ;;
+    /*) dir="$XDG_CONFIG_HOME/maprisma-launcher" ;;
+    "") dir="$HOME/.config/maprisma-launcher" ;;
     *) return 1 ;;
   esac
-  [ -f "$settings" ] || return 1
-  size=$(stat -L -c %s -- "$settings" 2>/dev/null) || return 1
-  [ "$size" -le 1048576 ] 2>/dev/null || return 1
-  LC_ALL=C grep -Eq '^  "dock_enabled": true,?$' < "$settings" 2>/dev/null
+  . "${0%/*}/folder-checks.sh" || return 1
+  private_tree "$dir" || return 1
+  python3 -I -c '
+import os, re, stat, sys
+try:
+    fd = os.open(sys.argv[1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_NOCTTY | os.O_CLOEXEC)
+except OSError:
+    sys.exit(1)
+with os.fdopen(fd, "rb") as f:
+    st = os.fstat(fd)
+    if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid():
+        sys.exit(1)
+    data = f.read(1048577)
+if len(data) > 1048576:
+    sys.exit(1)
+sys.exit(0 if re.search(rb"^  \"dock_enabled\": true,?$", data, re.M) else 1)
+' "$dir/settings.json" 2>/dev/null
 }
 
 # The installer's copy, checked as described above.

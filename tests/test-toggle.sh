@@ -78,9 +78,11 @@ rm -f "$work/args"
 mkdir -p "$work/xdg/maprisma-launcher"; mv "$settings" "$work/xdg/maprisma-launcher/"
 XDG_CONFIG_HOME="$work/xdg" run "$T" --dock; wait_args
 rm -f "$work/args" "$work/hashed"
-# Off, missing, only nested, too large, a pipe: nothing started, the app not even hashed.
+# Off, missing, only nested, too large, a pipe, a link, a folder others may
+# write to (the app's own or the root above it): nothing started, no hang, the
+# app not even hashed.
 mv "$work/xdg/maprisma-launcher/settings.json" "$settings"
-for state in false missing nested large fifo relative; do
+for state in false missing nested large fifo link shared-dir shared-root relative; do
   dock true
   case $state in
     false) dock false ;;
@@ -88,6 +90,9 @@ for state in false missing nested large fifo relative; do
     nested) printf '{\n  "other": {\n    "dock_enabled": true\n  }\n}\n' > "$settings" ;;
     large) head -c 1048577 /dev/zero | tr '\0' ' ' >> "$settings" ;;
     fifo) rm "$settings"; mkfifo "$settings" ;;
+    link) mv "$settings" "$work/linked.json"; ln -s "$work/linked.json" "$settings" ;;
+    shared-dir) chmod 777 "${settings%/*}" ;;
+    shared-root) chmod 777 "$HOME/.config" ;;
   esac
   if [ "$state" = relative ]; then
     XDG_CONFIG_HOME=relative timeout 5 sh -c 'PATH="$1:/usr/bin:/bin" /bin/sh "$2" --dock' _ "$work/onpath" "$T" || fail "dock $state"
@@ -96,8 +101,17 @@ for state in false missing nested large fifo relative; do
   fi
   none_started "dock started with settings $state"
   [ ! -e "$work/hashed" ] || fail "app looked at with the dock $state"
-  rm -f "$settings"
+  rm -f "$settings" "$work/linked.json"
+  chmod 755 "${settings%/*}" "$HOME/.config"
 done
+# Replaced between checks: a stat in front of the system one answers for the
+# small file and then puts a pipe in its place. A size check followed by a
+# second open of the path would block on that pipe; one open never does.
+dock true
+printf '#!/bin/sh\n/usr/bin/stat "$@"; s=$?\nfor a; do case $a in */settings.json) rm -f "$a"; mkfifo "$a" ;; esac; done\nexit $s\n' > "$work/fake/stat"
+chmod 755 "$work/fake/stat"
+timeout 5 sh -c 'PATH="$1:/usr/bin:/bin" /bin/sh "$2" --dock' _ "$work/onpath" "$T" || fail "dock blocked on a swapped settings file"
+sleep 0.3; rm -f "$settings" "$work/fake/stat" "$work/args" "$work/hashed"
 
 # A file that is not the pinned release (another build, a link, shared folders): refused.
 dock true
